@@ -2,6 +2,8 @@ name: Release DSH plugins and publish index
 
 on:
   workflow_dispatch: # Rebuild Pages from existing releases.
+  schedule:
+    - cron: '23 */6 * * *'
   push:
     branches: [main]
     paths:
@@ -17,10 +19,11 @@ concurrency:
 
 jobs:
   changes:
-    if: github.event_name == 'push'
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     outputs:
-      plugins: ${{ steps.detect.outputs.plugins }}
+      plugins: ${{ steps.detect.outputs.plugins || '[]' }}
+      refresh: ${{ steps.external.outputs.refresh }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -31,12 +34,19 @@ jobs:
           node-version: 24
       - run: npm ci --prefix market --ignore-scripts
       - name: Compare plugin versions across the push
+        if: github.event_name == 'push'
         id: detect
         env:
           BEFORE: ${{ github.event.before }}
         run: |
           plugins=$(node market/changed-plugins.js "$BEFORE")
           echo "plugins=$plugins" >> "$GITHUB_OUTPUT"
+      - name: Check the independently published ACP One version
+        if: github.event_name == 'schedule'
+        id: external
+        run: |
+          refresh=$(node market/build.js --check-acp-one)
+          echo "refresh=$refresh" >> "$GITHUB_OUTPUT"
 
   build:
     needs: changes
@@ -102,10 +112,11 @@ jobs:
         run: node market/publish-npm.js
 
   pages:
-    needs: npm
+    needs: [changes, npm]
     if: >-
       ${{ !cancelled() && github.ref == 'refs/heads/main' &&
-          (github.event_name == 'workflow_dispatch' || needs.npm.result == 'success') }}
+          (github.event_name == 'workflow_dispatch' || needs.npm.result == 'success' ||
+           needs.changes.outputs.refresh == 'true') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

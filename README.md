@@ -6,19 +6,21 @@
 
 | 插件 | 用途 |
 | --- | --- |
-| [dsh-acp-one](https://github.com/Zephor5/dsh-acp-one/blob/4e22e553b4c8d71103b92bc5f270c74ddea61f0c/README.md) | 以 `dsh-acp-resume` 包发布，让 DSH 与同一个外部子代理持续多轮对话，并在进程重启后恢复会话。 |
+| [dsh-acp-one](https://github.com/Zephor5/dsh-acp-one/blob/main/README.md) | 包名为 `@zephor/dsh-acp-one`，让 DSH 与同一个外部子代理持续多轮对话，并在进程重启后恢复会话。 |
 | [@zephor/dsh-codex-signin](dsh-codex-signin/README.md) | 使用 ChatGPT 账号登录，在 DSH 中配置可用的 Codex 模型，并在聊天时切换模型和思考强度。 |
 | [@zephor/dsh-fixup-patches](fixup-patches/README.md) | 可为每个 DSH profile 单独启停补丁，例如提示模型复用上下文中已加载的技能。 |
 
 ## 在 DSH 中添加插件索引
 
-在「插件 → 实验性插件」启用「自定义插件索引」，然后在「发现 → 添加索引源」填入以下地址。部署后可从这个源安装 **Codex 登录** 和 **Fixup 补丁集**。
+在「插件 → 实验性插件」启用「自定义插件索引」，然后在「发现 → 添加索引源」填入以下地址。可从这个源安装 **Codex 登录** 和 **Fixup 补丁集**。**ACP One** 首次发布到公共 npm 后也会收录。
 
 ```text
 https://zephor5.github.io/dsh-plugins/index.json
 ```
 
 首次部署时，在仓库的 **Settings → Pages → Source** 选择 **GitHub Actions**。DSH 从 Pages 读取索引，按当前 profile 选择的 npm 安装源获取插件和依赖，支持用户配置的镜像。每次正式发布后，工作流会校验并更新索引。仅修订索引时，可运行 `gh workflow run plugin-index.yml --ref main`，从已有 Release 重建 Pages。
+
+ACP One 由独立仓库发布。聚合仓库每 6 小时检查一次 `@zephor/dsh-acp-one` 的 npm `latest` 版本。版本变化时自动刷新 Pages；发布后也可手动运行上述工作流立即刷新。
 
 ### 插件发布
 

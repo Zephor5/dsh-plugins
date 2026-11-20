@@ -6,19 +6,21 @@ A collection of plugins for DeepSeek Harness (DSH). Each plugin can be installed
 
 | Plugin | What it does |
 | --- | --- |
-| [dsh-acp-one](https://github.com/Zephor5/dsh-acp-one/blob/4e22e553b4c8d71103b92bc5f270c74ddea61f0c/README.en.md) | Published as `dsh-acp-resume`. It lets DSH work with the same external subagent across turns and resume the session after a process restart. |
+| [dsh-acp-one](https://github.com/Zephor5/dsh-acp-one/blob/main/README.en.md) | Package name: `@zephor/dsh-acp-one`. It lets DSH work with the same external subagent across turns and resume the session after a process restart. |
 | [@zephor/dsh-codex-signin](dsh-codex-signin/README.md) | Sign in with your ChatGPT account, configure available Codex models in DSH, and switch models or reasoning effort during a chat. Guide in Chinese. |
 | [@zephor/dsh-fixup-patches](fixup-patches/README.md) | Toggle individual patches per DSH profile, including a patch that prompts agents to reuse skills already loaded in context. Guide in Chinese. |
 
 ## Add the index to DSH
 
-Under **Plugins → Experimental plugins**, enable **Custom Plugin Index**. Open **Discover → Add index source** and paste the URL below. Once deployed, the index offers **Codex Sign-in** and **Fixup Patches**.
+Under **Plugins → Experimental plugins**, enable **Custom Plugin Index**. Open **Discover → Add index source** and paste the URL below. The index offers **Codex Sign-in** and **Fixup Patches**. **ACP One** joins the index after its first public npm release.
 
 ```text
 https://zephor5.github.io/dsh-plugins/index.json
 ```
 
 For the first deployment, select **GitHub Actions** under **Settings → Pages → Source** in the repository. DSH reads the index from Pages and uses the current profile’s selected npm registry, including a configured mirror, for plugins and dependencies. Each release validates and updates the index. To deploy an index-only change, run `gh workflow run plugin-index.yml --ref main` to rebuild Pages from existing releases.
+
+ACP One is published by its own repository. Every six hours, this repository checks the npm `latest` version of `@zephor/dsh-acp-one` and refreshes Pages when it changes. The manual workflow above also refreshes the index after a release.
 
 ### Plugin releases
 

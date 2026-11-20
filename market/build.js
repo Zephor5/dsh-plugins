@@ -5,10 +5,21 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseMarketIndex } from '@deepseek-ai/dsh-plugin-market-index'
 import semver from 'semver'
+import { acpOneName, publishedAcpOne } from './acp-one.js'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const repository = 'https://github.com/Zephor5/dsh-plugins'
 const baseUrl = new URL(process.env.MARKET_BASE_URL || 'https://zephor5.github.io/dsh-plugins/')
+const indexUrl = new URL('index.json', baseUrl)
+if (process.argv.includes('--check-acp-one')) {
+  const published = await publishedAcpOne()
+  const response = await fetch(indexUrl)
+  if (!response.ok && response.status !== 404) throw new Error(`Index lookup: HTTP ${response.status}`)
+  const current = response.ok ? parseMarketIndex(await response.json(), indexUrl.href).plugins : []
+  const listed = current.find(plugin => plugin.name === acpOneName)
+  console.log(listed?.versions[0]?.version !== published?.versions[0].version)
+  process.exit(0)
+}
 const archiveBaseUrl = new URL('registry/-/', baseUrl)
 const site = fileURLToPath(new URL('./site/', import.meta.url))
 const archives = join(site, 'registry', '-')
@@ -110,10 +121,16 @@ for (const plugin of plugins) {
   const archive = released ? releasedPackage(plugin.directory, releases) : pack(plugin.directory)
   if (archive) entries.push(pluginEntry(plugin, archive))
 }
+// Release builds feed the parent repository’s npm and GitHub publishing jobs.
+// Only the full index includes packages maintained by another repository.
+if (released || !process.env.RELEASE_PLUGINS) {
+  const acp = await publishedAcpOne()
+  if (acp) entries.push(acp)
+}
 const index = {
   format: 1,
   title: { zh: 'Zephor5 的 DSH 插件', en: 'DSH plugins by Zephor5' },
   plugins: entries,
 }
-parseMarketIndex(index, new URL('index.json', baseUrl).href)
+parseMarketIndex(index, indexUrl.href)
 writeFileSync(join(site, 'index.json'), JSON.stringify(index, null, 2) + '\n')
