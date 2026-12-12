@@ -10,15 +10,18 @@ const account = [
 const provider = 'openai-codex'
 const path = ['providers', provider, 'models']
 
-function fixture(load = async () => account) {
+function fixture(load = async () => account, standalone = false) {
   const cleanup = []
   const events = new Map()
   const route = {}
+  const settingsNs = standalone ? 'codex-standalone' : 'llm-pi-ai'
+  const settingsPath = standalone ? [] : ['providers', provider]
   class Llm {
+    listConfigurableProviders() { return [{ provider, settingsNs, settingsPath }] }
     discoverModels(...args) { return { receiver: this, args } }
   }
   class Settings {
-    describe() { return [{ ns: 'llm-pi-ai', value: { providers: { [provider]: route } } }] }
+    describe() { return [{ ns: settingsNs, value: standalone ? { provider, ...route } : { providers: { [provider]: route } } }] }
     mutate(...args) { return { receiver: this, args } }
   }
   const ctx = {
@@ -66,6 +69,33 @@ test('delegate other providers and custom endpoints and keep unrelated writes in
   assert.deepEqual((await llm.discoverModels('llm-pi-ai',probe)).args,['llm-pi-ai',probe])
   const op = {op:'set',path,value:[{id:'one'}]}
   assert.deepEqual(settings.mutate('llm-pi-ai',[op],3).args[1],[op])
+})
+
+test('standalone provider discovers through the adapter but writes only its own models', async () => {
+  const {llm, settings, route} = fixture(undefined, true)
+  const probe = {provider}
+  await llm.discoverModels('llm-pi-ai', probe)
+  const op = {op:'set', path:['models'], value:[{id:'one'}]}
+  const result = settings.mutate('codex-standalone', [op], 8)
+  assert.deepEqual(result.args, ['codex-standalone', [{
+    ...op, value:[{id:'one', reasoningEfforts:account[0].reasoningEfforts}],
+  }], 8])
+  assert.deepEqual(settings.mutate('other', [op]).args, ['other', [op]])
+  const nested = {...op, path}
+  assert.deepEqual(settings.mutate('llm-pi-ai', [nested]).args, ['llm-pi-ai', [nested]])
+  route.baseURL = 'https://example.test'
+  assert.deepEqual((await llm.discoverModels('llm-pi-ai', probe)).args, ['llm-pi-ai', probe])
+  assert.deepEqual(settings.mutate('codex-standalone', [op]).args, ['codex-standalone', [op]])
+})
+
+test('turning off native reasoning overrides stays effective across later saves', async () => {
+  const {llm, settings, route} = fixture()
+  route.models = [account[0]]
+  await llm.discoverModels('llm-pi-ai', {provider})
+  const op = {op:'set', path, value:[{id:'one'}]}
+  assert.deepEqual(settings.mutate('llm-pi-ai', [op]).args[1], [op])
+  route.models = op.value
+  assert.deepEqual(settings.mutate('llm-pi-ai', [op]).args[1], [op])
 })
 
 test('discard account capabilities after credential rotation, including during a fetch', async () => {

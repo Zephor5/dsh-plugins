@@ -35,7 +35,7 @@ window.__ModuleLoader__.load({
       if (!response.ok) throw new Error(value.error || 'failed')
       return value
     }
-    // rc.5 gives the plugin a provider-card slot. Portal into the expanded native
+    // DSH gives the plugin a provider-card slot. Portal into the expanded native
     // row using its row key and capacity field, within this provider card only.
     function useExpandedRows(anchor) {
       const [rows, setRows] = R.useState([])

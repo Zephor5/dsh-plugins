@@ -13,7 +13,7 @@ export function modelDefaults(ctx, config, discoveredEfforts) {
     const stored = config.modelDefaults.get()
     return Object.hasOwn(stored, model) ? stored[model] : 'auto'
   }
-  // In rc.5, all three runtime paths call this method on the same LLM service instance.
+  // All three runtime paths call this method on the same LLM service instance.
   decorate(ctx, ctx.llm, 'normalizeModelInfo', previous => function (registration, model, resolved) {
     const info = previous.apply(this, arguments)
     return info.provider === provider ? preferredInfo(info, get(model)) : info
