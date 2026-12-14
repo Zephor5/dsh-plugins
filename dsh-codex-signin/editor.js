@@ -1,5 +1,5 @@
 import { key } from './login.js'
-import { fetchAccountModels, provider } from './models.js'
+import { createModelLoader, provider } from './models.js'
 
 const ns = 'llm-pi-ai'
 
@@ -63,7 +63,7 @@ function withAccountEfforts(ops, capabilities, { settingsPath, profile }) {
   })
 }
 
-export function connectEditor(ctx, signal, load = fetchAccountModels) {
+export function connectEditor(ctx, signal, load = createModelLoader()) {
   let capabilities = new Map()
   let accountGeneration = 0
   let latest = 0

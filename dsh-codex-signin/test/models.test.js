@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { accountModels, fetchAccountModels } from '../models.js'
+import { accountModels, createModelLoader } from '../models.js'
 
 const remote = { slug:'codex-example', display_name:'Codex Example', visibility:'list', context_window:500000,
   supported_reasoning_levels:[{ effort:'low' },{ effort:'high' },{ effort:'ultra' }], input_modalities:['text','image'] }
@@ -17,18 +17,19 @@ test('account rows retain context and wire effort names and hide unavailable ent
   assert.throws(() => accountModels({}),/catalog/)
 })
 
-test('model discovery uses only the fixed account endpoint and distinguishes unauthorized responses', async () => {
-  const credentials = { readRecord: async () => ({ kind:'grant', payload:{ access:'test-only', accountId:'workspace' } }) }
-  const signal = new AbortController().signal
-  const rows = await fetchAccountModels(credentials, signal, async (url, options) => {
-    assert.equal(new URL(url).origin, 'https://chatgpt.com')
-    assert.equal(new URL(url).pathname, '/backend-api/codex/models')
-    assert.equal(options.redirect, 'error')
-    assert.equal(options.headers.Authorization, 'Bearer test-only')
-    assert.equal(options.headers['ChatGPT-Account-Id'],'workspace')
-    return Response.json({models:[remote]})
-  })
-  assert.deepEqual(rows,[row])
-  await assert.rejects(fetchAccountModels(credentials,signal,async () => new Response(null,{status:401})),/signin/)
-  await assert.rejects(fetchAccountModels({readRecord:async () => undefined},signal,() => assert.fail()),/signin/)
+const credentials = { readRecord: async () => ({ kind:'grant', payload:{ access:'test-only', accountId:'workspace' } }) }
+const signal = new AbortController().signal
+
+test('missing grant never reaches the network; account errors never retry', async () => {
+  const noGrant = createModelLoader('auto', { request: () => assert.fail() })
+  await assert.rejects(noGrant({readRecord:async () => undefined},signal),/signin/)
+  for (const [status, error] of [[401,/signin/], [403,/forbidden/], [429,/catalog/], [500,/catalog/]]) {
+    const calls = []
+    const load = createModelLoader('auto', { request: async url => {
+      calls.push(new URL(url).hostname)
+      return calls.length === 1 ? Response.json({name:'@openai/codex',version:'10.2.3'}) : new Response(null,{status})
+    } })
+    await assert.rejects(load(credentials,signal), error)
+    assert.deepEqual(calls, ['registry.npmjs.org','chatgpt.com'])
+  }
 })

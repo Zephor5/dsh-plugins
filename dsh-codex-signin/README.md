@@ -1,6 +1,6 @@
 # Codex 登录 · @zephor/dsh-codex-signin
 
-在 DeepSeek Harness 自带的模型目录里配置 ChatGPT 账号可用的 Codex 模型，在聊天输入框切换模型和思考强度。0.3.3 适配 DSH 0.3.0-rc.1，保留对 0.2.2-rc.3 起旧版配置的支持。
+在 DeepSeek Harness 自带的模型目录里配置 ChatGPT 账号可用的 Codex 模型，在聊天输入框切换模型和思考强度。0.3.4 自动跟随 Codex 稳定版获取模型目录，包括账号可用的 GPT-6.3-Astra。兼容 DSH 0.3.0-rc.1，保留对 0.2.2-rc.3 起旧版配置的支持。
 
 ## 安装与使用
 
@@ -10,6 +10,20 @@
 4. 展开模型右侧的「模型选项」，可以手动编辑「上下文窗口」。新版的「推理等级」用于指定可选档位和 API 参数值，关闭该开关可移除已有模型的档位覆盖。点编辑器底部的「保存」，所有选中的模型一起生效。关闭编辑器或取消选择弹窗，遵循 Harness 原有的草稿行为。
 5. 在展开的模型行中选择「默认思考等级」。每个模型按 ID 独立保存，只列出该模型支持的档位。这个下拉框会立即保存；容量、名称和模型列表仍由底部「保存」按钮提交。选择「跟随提供方」可以清除该模型的指定档位。
 6. 打开聊天输入框的模型菜单，在 OpenAI Codex 下切换已保存的模型。思考强度按当前模型与 Harness 共同支持的档位显示；切换到模型时会带入它的默认档位。在聊天中手动选择其他档位后，该会话使用手动选择。保存模型目录不更改其他会话的默认选择。
+
+## 模型目录版本
+
+ChatGPT 会按请求中的 `client_version` 筛选模型。插件无需安装本机 Codex，也不读取它的账号或模型缓存。模型是否可用以 ChatGPT 为当前账号返回的目录为准。
+
+默认使用 `auto`。首次获取已登录账号的目录时，插件会匿名查询 `registry.npmjs.org` 上 `@openai/codex` 的最新稳定版号，最多等 2 秒。只向 ChatGPT 发送账号凭据。DSH Host 在内存中缓存版本号 6 小时，查询失败时沿用上次的版本，首次失败则使用随包快照。若模型接口对新版本返回 HTTP 400，插件会用随包快照重试一次。失败后 5 分钟再获取目录时会重新查询版本。
+
+不希望访问 npm 时，在当前 profile 的 `cordis.patch.yml` 中为已有插件项添加以下配置，保留原来的 `modelDefaults`。用 `bundled` 选择随包快照，也可以填写明确的三段式版本号。两种方式均跳过 npm 查询。修改后重新加载 profile。
+
+```yaml
+- id: dsh-codex-signin
+  config:
+    catalogClientVersion: bundled
+```
 
 ## 实现与开发
 
@@ -21,4 +35,4 @@
 
 默认档位保存在当前 profile 的 `dsh-codex-signin.config.modelDefaults`，按模型 ID 查找。客户端在 Codex 卡片展开的模型行内挂载下拉框。Host 在 `llm.normalizeModelInfo` 中提供 `defaultEffort`，聊天菜单和请求准备共用这份元数据。宿主升级后应复核模型行的 DOM 结构、原生多选保存和会话切换。
 
-使用 Node.js 22.19 或更高版本，执行 `npm ci` 后运行 `node --test`。运行 `npm pack` 生成可安装的 tgz。
+使用 Node.js 22.19 或更高版本，执行 `npm ci` 后运行 `node --test`。发版前用 `npm run update:catalog-version` 生成并验证随包快照 `catalog-version.json`，随源码提交以便重复打包。运行 `npm pack` 生成可安装的 tgz。

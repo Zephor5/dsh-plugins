@@ -1,6 +1,6 @@
 {
   "name": "@zephor/dsh-codex-signin",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -21,6 +21,8 @@
     "login.js",
     "editor.js",
     "models.js",
+    "catalog-version.js",
+    "catalog-version.json",
     "client.js",
     "cordis.patch.yml",
     "README.md",
@@ -28,7 +30,8 @@
     "defaults.js"
   ],
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "update:catalog-version": "node scripts/update-catalog-version.js"
   },
   "engines": {
     "node": ">=22.19",

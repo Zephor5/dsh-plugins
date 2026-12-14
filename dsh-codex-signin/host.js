@@ -2,8 +2,11 @@ import z from '@deepseek-ai/schemastery'
 import { modelDefaults } from './defaults.js'
 import { Login, key } from './login.js'
 import { connectEditor } from './editor.js'
+import { versionPattern } from './catalog-version.js'
+import { createModelLoader } from './models.js'
 
 export const Config = z.object({
+  catalogClientVersion: z.union(['auto', 'bundled', z.string().pattern(versionPattern)]).default('auto'),
   modelDefaults: z.dict(z.union(['auto', 'off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'])).default({}).volatile(),
 })
 
@@ -17,7 +20,7 @@ export function apply(ctx, config) {
   const stop = new AbortController()
   ctx.effect(() => () => { stop.abort(); login.dispose() })
   ctx.effect(() => ctx.settings.configure({ auto: false }, ctx.fiber))
-  const discovered = connectEditor(ctx, stop.signal)
+  const discovered = connectEditor(ctx, stop.signal, createModelLoader(config.catalogClientVersion))
   const defaults = modelDefaults(ctx, config, discovered)
   ctx.connection.fetch.register({
     path: '/api/codex-signin', methods: ['POST'], requestBody: 'buffered',
