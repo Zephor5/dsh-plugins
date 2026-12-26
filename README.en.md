@@ -51,4 +51,4 @@ git clone https://github.com/Zephor5/dsh-plugins.git
 
 ## License
 
-[MIT](LICENSE)
+[Custom license with Anthropic exclusion](LICENSE)

@@ -51,4 +51,4 @@ git clone https://github.com/Zephor5/dsh-plugins.git
 
 ## 许可证
 
-[MIT](LICENSE)
+[自定义许可证，含 Anthropic 排除条款](LICENSE)
